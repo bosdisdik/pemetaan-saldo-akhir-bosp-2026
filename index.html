@@ -5,14 +5,15 @@
 <p style="text-align:center">Dinas Pendidikan Kabupaten Deli Serdang</p>
 <label>NPSN</label><input id="npsn" maxlength="8" inputmode="numeric" placeholder="Isi 8 digit NPSN">
 <label>Nama Sekolah</label><input id="nama" readonly>
+<label>Jenjang</label><input id="jenjang" readonly>
 <label>Kecamatan</label><input id="kecamatan" readonly>
 <label>Status</label><input id="status" readonly>
-<label>Apakah sekolah ada pengembalian dana BOSP atas temuan buku tahun 2024/2025?</label>
+<div id="boxTanyaPengembalian"><label>Apakah sekolah ada pengembalian dana BOSP atas temuan buku tahun 2024/2025?</label>
 <select id="pengembalian" style="width:100%;padding:11px;border:1px solid #bbb;border-radius:8px;margin-top:5px"><option value="">-- Pilih --</option><option value="Ada">Ada</option><option value="Tidak Ada">Tidak Ada</option></select>
-<div id="boxPengembalian" style="display:none"><label>Nilai Pengembalian Buku Rp</label><input id="nilaiPengembalian" inputmode="numeric" placeholder="Contoh: 1500000"></div>
+</div><div id="boxPengembalian" style="display:none"><label>Nilai Pengembalian Buku Rp</label><input id="nilaiPengembalian" inputmode="numeric" placeholder="Contoh: 1500000"></div>
 <div class="info">1. Saldo Akhir 31 Desember dari Mesra Bertuah: <b id="saldoMesra">-</b></div>
-<label>2. Saldo Rekening BOSP per 31 Desember 2026 Rp</label><input id="saldoBank" inputmode="numeric" placeholder="Contoh: 1500000">
-<label>3. Saldo BKU 31 Desember (Mesra Bertuah) Rp</label><input id="saldoBku" inputmode="numeric" placeholder="Contoh: 1500000">
+<label>Upload Rekening Koran <span style="color:red;font-style:italic">(PDF, maksimal 5 MB)</span></label><input type="file" id="fileRekening" accept="application/pdf"><div id="infoRekening" style="font-size:13px;color:#0f766e"></div><label>2. Saldo Rekening BOSP per 31 Desember 2026 Rp</label><input id="saldoBank" inputmode="numeric" placeholder="Contoh: 1500000">
+<label>Upload BKU Desember 2026 Mesra Bertuah <span style="color:red;font-style:italic">(PDF tanpa tanda tangan, maksimal 5 MB)</span></label><input type="file" id="fileBku" accept="application/pdf"><div id="infoBku" style="font-size:13px;color:#0f766e"></div><label>3. Saldo BKU 31 Desember (Mesra Bertuah) Rp</label><input id="saldoBku" inputmode="numeric" placeholder="Contoh: 1500000">
 <div class="info">Selisih Saldo Rekening BOSP − Saldo BKU 31 Desember: <b id="selisih">-</b><br>Selisih Saldo Rekening BOSP − Saldo Akhir Mesra: <b id="selisihBankMesra">-</b><br>Selisih Saldo BKU 31 Desember − Saldo Akhir Mesra: <b id="selisihBkuMesra">-</b></div>
 <div class="warn" id="warn">Ada selisih. Wajib isi keterangan penyebab selisih di bawah ini.</div>
 <label>Keterangan (wajib jika ada selisih)</label><textarea id="keterangan" rows="3"></textarea>
@@ -34,7 +35,7 @@ document.getElementById("npsn").addEventListener("input",async e=>{
  const npsn=e.target.value.trim(); sekolah=DB[npsn]||null; saldoMesra=null;
  document.getElementById("nama").value=sekolah?sekolah.nama:"";
  document.getElementById("kecamatan").value=sekolah?sekolah.kecamatan:"";
- document.getElementById("status").value=sekolah?sekolah.status:"";
+ document.getElementById("status").value=sekolah?sekolah.status:"";const isSmp=sekolah&&/SMP/.test(sekolah.nama);document.getElementById("jenjang").value=sekolah?(isSmp?"SMP":"SD"):"";document.getElementById("boxTanyaPengembalian").style.display=isSmp?"none":"block";if(isSmp){document.getElementById("pengembalian").value="Tidak Ada";document.getElementById("boxPengembalian").style.display="none";}
  document.getElementById("saldoMesra").textContent=sekolah?"memuat...":"-";
  hitung();
  if(sekolah){try{const r=await fetch(URL_PENERIMA+"?aksi=sekolah&npsn="+npsn);const j=await r.json();
@@ -61,10 +62,16 @@ async function kirim(){
  try{const r=await fetch(URL_PENERIMA,{method:"POST",body:JSON.stringify({npsn:document.getElementById("npsn").value.trim(),nama:sekolah.nama,kecamatan:sekolah.kecamatan,status:sekolah.status,saldoAkhirMesra:saldoMesra,pengembalian:document.getElementById("pengembalian").value,nilaiPengembalian:document.getElementById("pengembalian").value==="Ada"?angka("nilaiPengembalian"):0,jabatan:document.getElementById("jabatan").value,saldoBank:angka("saldoBank"),saldoBku:angka("saldoBku"),selisih:selisih,keterangan:document.getElementById("keterangan").value.trim(),pengisi:document.getElementById("pengisi").value.trim(),hp:document.getElementById("hp").value.trim()})});
  const j=await r.json();msg.textContent=j.ok?"Data berhasil terkirim. Terima kasih.":("Gagal: "+(j.pesan||"coba lagi"));muatStatistik();
  }catch(e){msg.textContent="Gagal mengirim, periksa koneksi lalu coba lagi.";}}
-async function muatStatistik(){try{const r=await fetch(URL_PENERIMA+"?aksi=statistik");const j=await r.json();if(j.ok){document.getElementById("sudah").textContent=j.sudah;const sudahSet=new Set((j.sudahNpsn||[]).map(String));const belum=Object.entries(DB).filter(([npsn])=>!sudahSet.has(npsn));document.getElementById("belumList").innerHTML=belum.length?belum.map(([npsn,s])=>npsn+" - "+s.nama+" ("+s.kecamatan+")").join("<br>"):"Semua sekolah sudah mengisi.";}}catch(e){}}
+async function muatStatistik(){try{const r=await fetch(URL_PENERIMA+"?aksi=statistik");const j=await r.json();if(j.ok){document.getElementById("sudah").textContent=j.sudah;const sudahSet=new Set((j.sudahNpsn||[]).map(String));const belum=Object.entries(DB).filter(([npsn])=>!sudahSet.has(npsn)).sort((a,b)=>(a[1].kecamatan||"").localeCompare(b[1].kecamatan||"")||a[0].localeCompare(b[0]));let kec="";document.getElementById("belumList").innerHTML=belum.length?belum.map(([npsn,s])=>{let h="";if(s.kecamatan!==kec){kec=s.kecamatan;h="<b>"+kec+"</b><br>";}return h+npsn+" - "+s.nama;}).join("<br>"):"Semua sekolah sudah mengisi.";}}catch(e){}}
 muatStatistik();
 document.getElementById("pengembalian").addEventListener("change",e=>{document.getElementById("boxPengembalian").style.display=e.target.value==="Ada"?"block":"none";});
-const belumEl=document.getElementById("belumList");belumEl.innerHTML=Object.entries(DB).map(([npsn,s])=>npsn+" - "+s.nama+" ("+s.kecamatan+")").join("<br>");
+const belumEl=document.getElementById("belumList");let kec0="";belumEl.innerHTML=Object.entries(DB).sort((a,b)=>(a[1].kecamatan||"").localeCompare(b[1].kecamatan||"")||a[0].localeCompare(b[0])).map(([npsn,s])=>{let h="";if(s.kecamatan!==kec0){kec0=s.kecamatan;h="<b>"+kec0+"</b><br>";}return h+npsn+" - "+s.nama;}).join("<br>");
 ["saldoBank","saldoBku","nilaiPengembalian"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("input",()=>{const v=el.value.replace(/[^0-9]/g,"");el.value=v?Number(v).toLocaleString("id-ID"):"";});});
 function gantiTema(){const gelap=document.body.classList.toggle("gelap");document.getElementById("tema").textContent=gelap?"Mode Terang":"Mode Gelap";}
+async function bacaPdf(file){const buf=await file.arrayBuffer();const teks=new TextDecoder("latin1").decode(buf);const potongan=[...teks.matchAll(/\((?:\\.|[^\\()])*\)\s*Tj/g)].map(m=>m[0].slice(1,m[0].lastIndexOf(")")));return potongan.join(" ").replace(/\\([()\\])/g,"$1");}
+function cariSaldo(teks,kata){const bersih=teks.replace(/\s+/g," ");for(const k of kata){const i=bersih.toLowerCase().lastIndexOf(k);if(i>=0){const sesudah=bersih.slice(i,i+200);const m=sesudah.match(/([0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{2})?|[0-9]+(?:,[0-9]{2})?)/);if(m)return Number(m[1].replace(/\./g,"").split(",")[0]);}}return null;}
+const saldoTerbaca={};async function prosesUpload(inputId,targetId,infoId,kata){const f=document.getElementById(inputId).files[0];if(!f)return;const info=document.getElementById(infoId);if(f.size>5*1024*1024){info.style.color="red";info.textContent="File terlalu besar ("+(f.size/1048576).toFixed(2)+" MB). Maksimal 5 MB, file tidak dapat diupload.";document.getElementById(inputId).value="";return;}info.style.color="#0f766e";info.textContent="Membaca file...";try{const teks=await bacaPdf(f);const saldo=cariSaldo(teks,kata);if(saldo!==null){saldoTerbaca[targetId]=saldo;const el=document.getElementById(targetId);el.value=saldo.toLocaleString("id-ID");hitung();info.textContent="Saldo terbaca: Rp"+saldo.toLocaleString("id-ID")+". Periksa kembali sebelum kirim.";}else info.textContent="Saldo tidak terbaca dari file. Isi manual kolom di bawah.";}catch(e){info.textContent="File tidak terbaca. Isi manual kolom di bawah.";}}
+["saldoBank","saldoBku"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{const info=document.getElementById(id==="saldoBank"?"infoRekening":"infoBku");if(saldoTerbaca[id]!==undefined&&angka(id)!==saldoTerbaca[id]){info.style.color="red";info.textContent="Perhatian: saldo yang diisi manual Rp"+angka(id).toLocaleString("id-ID")+" berbeda dengan saldo terbaca dari file upload Rp"+saldoTerbaca[id].toLocaleString("id-ID")+".";}else if(saldoTerbaca[id]!==undefined){info.style.color="#0f766e";info.textContent="Saldo sesuai dengan file upload: Rp"+saldoTerbaca[id].toLocaleString("id-ID")+".";}}));
+document.getElementById("fileRekening").addEventListener("change",()=>prosesUpload("fileRekening","saldoBank","infoRekening",["saldo akhir","saldo"]));
+document.getElementById("fileBku").addEventListener("change",()=>prosesUpload("fileBku","saldoBku","infoBku",["saldo akhir","saldo"]));
 </script></body></html>
