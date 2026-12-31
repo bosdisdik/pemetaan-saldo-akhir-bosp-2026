@@ -10,7 +10,7 @@
 <label>Status</label><input id="status" readonly>
 <div id="boxTanyaPengembalian"><label>Apakah sekolah ada pengembalian dana BOSP atas temuan buku tahun 2024/2025?</label>
 <select id="pengembalian" style="width:100%;padding:11px;border:1px solid #bbb;border-radius:8px;margin-top:5px"><option value="">-- Pilih --</option><option value="Ada">Ada</option><option value="Tidak Ada">Tidak Ada</option></select>
-</div><div id="boxPengembalian" style="display:none"><label>Nilai Pengembalian Buku Rp</label><input id="nilaiPengembalian" inputmode="numeric" placeholder="Contoh: 1500000"></div>
+</div><div id="boxPengembalian" style="display:none"><label>Nilai Pengembalian Buku Rp</label><input id="nilaiPengembalian" readonly placeholder="Terisi otomatis"></div>
 <div class="info">1. Saldo Akhir 31 Desember dari Mesra Bertuah: <b id="saldoMesra">-</b></div>
 <label>Upload Rekening Koran <span style="color:red;font-style:italic">(cetak rekening koran dari CMS Bank SUMUT periode 1 Des-31 Des 2026, PDF, maksimal 5 MB)</span></label><input type="file" id="fileRekening" accept="application/pdf"><div id="infoRekening" style="font-size:13px;color:#0f766e"></div><label>2. Saldo Rekening BOSP per 31 Desember 2026 Rp</label><input id="saldoBank" readonly placeholder="Terisi otomatis dari rekening koran">
 <label>3. Saldo akhir BKU per 31 Des 2026 (MesRa BerTuah) Rp</label><input id="saldoBku" readonly placeholder="Terisi otomatis saat isi NPSN"><div id="infoBku" style="font-size:13px"></div>
@@ -39,7 +39,7 @@ document.getElementById("npsn").addEventListener("input",async e=>{
  document.getElementById("saldoMesra").textContent=sekolah?"memuat...":"-";document.getElementById("saldoBku").value="";
  hitung();
  if(sekolah){try{const r=await fetch(URL_PENERIMA+"?aksi=sekolah&npsn="+npsn);const j=await r.json();
-  if(document.getElementById("npsn").value.trim()===npsn&&j.ok){saldoMesra=Number(j.saldoAkhirMesra||0);document.getElementById("saldoMesra").textContent=rp(saldoMesra);document.getElementById("saldoBku").value=Number(j.saldoBku!==undefined?j.saldoBku:j.saldoAkhirMesra||0).toLocaleString("id-ID");cekSelisihBku();hitung();}
+  if(document.getElementById("npsn").value.trim()===npsn&&j.ok){saldoMesra=Number(j.saldoAkhirMesra||0);if(j.nilaiPengembalian!==undefined&&Number(j.nilaiPengembalian)>0){document.getElementById("pengembalian").value="Ada";document.getElementById("boxPengembalian").style.display="block";document.getElementById("nilaiPengembalian").value=Number(j.nilaiPengembalian).toLocaleString("id-ID");}document.getElementById("saldoMesra").textContent=rp(saldoMesra);document.getElementById("saldoBku").value=Number(j.saldoBku!==undefined?j.saldoBku:j.saldoAkhirMesra||0).toLocaleString("id-ID");cekSelisihBku();hitung();}
   else if(document.getElementById("npsn").value.trim()===npsn){document.getElementById("saldoMesra").textContent="gagal memuat, periksa koneksi";}
  }catch(err){document.getElementById("saldoMesra").textContent="gagal memuat, periksa koneksi";}}});
 function hitung(){const s=angka("saldoBank")-angka("saldoBku");
